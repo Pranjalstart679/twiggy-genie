@@ -10,9 +10,15 @@ import { AppError } from "./services/errors.js";
 export function createApp() {
   const app = express();
 
+  const rawCors = process.env.CORS_ORIGIN?.trim();
+  const corsOrigin =
+    !rawCors || rawCors === "*"
+      ? true
+      : rawCors.split(",").map((s) => s.trim()).filter(Boolean);
+
   app.use(
     cors({
-      origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(",") : true,
+      origin: corsOrigin,
       credentials: true,
       exposedHeaders: ["Mcp-Session-Id"],
     })
