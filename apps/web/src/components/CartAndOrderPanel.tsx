@@ -54,7 +54,7 @@ export function CartAndOrderPanel({
     }
 
     const es = new EventSource(
-      `${API_URL}/api/orders/${encodeURIComponent(activeOrderId)}/stream?token=${encodeURIComponent(token)}`
+      `${API_URL}/orders/${encodeURIComponent(activeOrderId)}/stream?token=${encodeURIComponent(token)}`
     );
     es.addEventListener("order_update", (evt) => {
       try {

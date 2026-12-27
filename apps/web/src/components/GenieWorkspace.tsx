@@ -23,7 +23,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import {
-  API_URL,
+  MCP_PUBLIC_URL,
   apiFetch,
   type CartState,
   type ContextSuggestions,
@@ -224,7 +224,7 @@ export function GenieWorkspace({
       {
         mcpServers: {
           twiggy: {
-            url: `${API_URL}/mcp`,
+            url: `${MCP_PUBLIC_URL}/mcp`,
             headers: {
               Authorization: `Bearer ${token}`,
             },

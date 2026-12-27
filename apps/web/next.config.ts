@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
         source: "/api/eval/:path*",
         destination: `${BACKEND_URL}/api/eval/:path*`,
       },
+      {
+        source: "/api/v1/:path*",
+        destination: `${BACKEND_URL}/api/:path*`,
+      },
     ];
   },
 };

@@ -1,4 +1,6 @@
-export const API_URL =
+// Same-origin Next.js rewrite (/api/v1/* -> BACKEND_URL/api/*) eliminates browser CORS issues completely
+export const API_URL = "/api/v1";
+export const MCP_PUBLIC_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export interface UserProfile {
@@ -93,7 +95,8 @@ export async function apiFetch<T>(
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(`${API_URL}${path}`, { ...options, headers });
+  const normalizedPath = path.startsWith("/api/") ? path.slice(4) : path;
+  const res = await fetch(`${API_URL}${normalizedPath}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.message || data.error || `Request failed (${res.status})`);
