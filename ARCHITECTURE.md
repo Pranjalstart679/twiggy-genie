@@ -97,3 +97,26 @@ Status transitions are persisted on read and streamed live to Genie via `GET /ap
 - **Act Directly:** When the user provides actionable intent (cuisine, dish, spice, budget, ETA, or restaurant), Genie uses profile defaults (`city`, `diet`, `allergens`, `budget`) to search, add safe dish(es), and call `preview_order`.
 - **Ask One Clarifying Question:** When the request is genuinely ambiguous (`"something nice"`) or references a missing cart (`"make it two"` when cart is empty), Genie asks one concise question with 2–3 safe options.
 - **Always Confirm Before Ordering:** Genie never calls `place_order` in the same turn as `preview_order` and always waits for explicit user confirmation (plus double-confirmation above ₹2,000).
+
+---
+
+## 5. Data Model (`apps/server/src/db/schema.ts`)
+
+| Table | Primary Key | Purpose & Isolation |
+| :--- | :--- | :--- |
+| `users` | `id` (UUID) | Profile (`city`, `address`, `lat`, `lng`, `diet`, `allergens[]`, `budget`) and credentials |
+| `api_tokens` | `id` (UUID) | SHA-256 hashed Bearer tokens (`twg_...`) scoped to `user_id` with expiry |
+| `restaurants` | `id` (`text`, `R001`–`R120`) | Preserves exact dataset IDs, coordinates, rating, `is_open`, and raw description |
+| `dishes` | `id` (`text`, `D0001`–`D3000`) | Preserves exact dataset IDs, `veg_type`, `jain_friendly`, `spice_level`, `allergens[]`, `price`, `prep_minutes` |
+| `carts` / `cart_items` | `id` (UUID) | One active single-restaurant cart per `user_id` (`WHERE user_id = $currentUser`) |
+| `order_confirmations` | `id` (`text`, `CONF_...`) | Single-use 5-min TTL token bound to `(user_id, cart_hash, total_amount, requires_high_value_confirmation)` |
+| `orders` / `order_items` | `id` (`text`, `ORD_...`) | Immutable order snapshot using `user.address` and `placed_at` for deterministic status simulation |
+
+---
+
+## 6. Key Engineering Trade-offs
+
+1. **Stateless Streamable HTTP MCP (`sessionIdGenerator: undefined`) vs. Stateful Sessions:** Creating a fresh `McpServer` per authenticated `POST /mcp` request avoids in-memory session leaks across users, scales horizontally on Render, and works reliably with automated test harnesses that mint a fresh token per test.
+2. **Timestamp-Driven Order Simulator vs. In-Memory `setTimeout`:** Deriving `PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED` from `NOW() - placed_at` survives container restarts and cold starts without losing order state.
+3. **Same-Origin Next.js Proxy (`/api/v1/*`, `/mcp`, `/api/eval/*`) vs. Direct Cross-Origin Browser Calls:** Proxying browser requests through Next.js eliminates CORS preflight failures across preview/production domains while keeping the Render backend directly reachable at `/mcp` and `/api/eval/token` for external MCP clients.
+4. **Compact MCP Tool Payloads (`limit: 3`, unformatted JSON):** Trimming default search results and whitespace cut per-step input tokens by ~55%, keeping multi-step tool calls under Groq's 8,000 TPM free-tier limit without sacrificing accuracy.

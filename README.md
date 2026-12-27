@@ -124,3 +124,27 @@ Runs 25 intents (configurable up to all 40 via `--limit 40`) from `twiggy_genie_
 - **Voice Ordering (Speech In & Out):** Browser Web Speech API microphone input and toggleable voice readback in Genie.
 - **Time-of-Day & Live Weather Suggestions:** Open-Meteo live city weather + IST meal-period context surfaced in Genie's header and prompt.
 - **Preference Memory (G2) & Live SSE Order Tracking (G3):** Past-order "your usual" quick reorders and real-time order progress pushed over Server-Sent Events.
+
+---
+
+## Live Deployment & Test Logins
+- **Genie Web App:** `https://twiggy-genie-seven-beta.vercel.app`
+- **Backend + Remote MCP Server:** `https://twiggy-genie-server-efqe.onrender.com` (also proxied at `https://twiggy-genie-seven-beta.vercel.app/mcp` and `/api/eval/token`)
+- **Demo Account:** `demo@twiggy.app` / `twiggy123` (Bengaluru, `veg`, allergen `peanut`, budget ₹500)
+
+## Feature Status
+
+| Requirement | Status | Implementation |
+| :--- | :--- | :--- |
+| M1 Auth & Profile | Complete | Email/password signup & login, per-user Bearer tokens (`api_tokens`), `POST /api/eval/token`, full per-user cart/order isolation |
+| M2 Commerce API & Simulator | Complete | 120 restaurants (`R001`–`R120`), 3,000 dishes (`D0001`–`D3000`), Haversine ETA, closed-restaurant blocking, timestamp-driven lifecycle simulator |
+| M3 Remote MCP Server (`/mcp`) | Complete | Stateless Streamable HTTP with all 8 required tools + `update_cart_item`/`clear_cart`, single-use 5-min SHA-256 `confirmation_id` |
+| M4 Genie Web Agent | Complete | Streaming chat via Vercel AI SDK connected directly to `/mcp`, multi-turn cart edits, clarifying questions, preview-before-order |
+| M5 Code-Level Guardrails | Complete | Allergen firewall (structured + dish-name scan), diet matrix, > ₹2,000 high-value re-confirmation, 2-layer prompt injection defense |
+| M6 Reproducible Evals | Complete | `scripts/run-evals.ts` verified across 25 intents (84.0% task success, 0% constraint violations) |
+| G1–G3 Good to Have | Complete | Collapsible tool-call trace, past-order preference memory, SSE live order tracking |
+| Bonus Features | Complete | Hinglish ordering, Web Speech voice I/O, live Open-Meteo weather + IST time-of-day suggestions |
+
+## AI Usage Log
+- **Development Assistance:** Used an AI coding assistant (Antigravity) for monorepo scaffolding, Drizzle schema generation, guardrail unit tests, eval harness iteration, and UI refinement; all architectural decisions, guardrail invariants, schema design, and live deployment debugging (CORS preflight with credentials, Supabase IPv4 Session Pooler, Groq 8k TPM per-step retry pacing) were reviewed, tested, and verified end-to-end.
+- **Runtime Models:** Genie and `scripts/run-evals.ts` support Groq (`openai/gpt-oss-20b`) and Google Gemini (`gemini-2.5-flash-lite`) via Vercel AI SDK connected to the live `/mcp` Streamable HTTP server.
